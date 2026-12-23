@@ -118,7 +118,10 @@ pub fn VariantTimeToSystemTime(var_time: f64) -> SysResult<SYSTEMTIME> {
 /// https://learn.microsoft.com/en-us/windows/win32/api/oleauto/nf-oleauto-getactiveobject
 #[must_use]
 pub fn GetActiveObject(clsid: &co::CLSID) -> HrResult<IUnknown> {
+    // SAFETY: this empty interface is used only as the SDK-managed COM output slot.
     let mut object = unsafe { IUnknown::null() };
+    // SAFETY: clsid and the output slot remain valid through the call; the reserved
+    // argument is null as required and HRESULT is checked before returning the object.
     HrRet(unsafe { ffi::GetActiveObject(pcvoid(clsid), std::ptr::null_mut(), object.as_mut()) })
         .to_hrresult().map(|_| object)
 }

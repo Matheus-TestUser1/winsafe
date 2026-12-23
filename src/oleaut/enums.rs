@@ -272,6 +272,7 @@ impl Variant {
 				let bstr = ManuallyDrop::new(unsafe { BSTR::from_ptr(v.data.ptr as _) }); // won't release the stored pointer
 				Self::Bstr(bstr.to_string())
 			},
+			// SAFETY: the matched DISPATCH tag selects this pointer arm; no pointer is dereferenced.
 			co::VT::DISPATCH if unsafe { v.data.ptr }.is_null() => Self::Nothing,
 			co::VT::DISPATCH => {
 				let obj = ManuallyDrop::new(unsafe { IDispatch::from_ptr(v.data.ptr as _) }); // won't release the stored pointer
@@ -279,6 +280,7 @@ impl Variant {
 				Self::Dispatch(cloned)
 			},
 			co::VT::BOOL => Self::Bool(unsafe { v.data.iVal != 0 }),
+			// SAFETY: the matched UNKNOWN tag selects this pointer arm; no pointer is dereferenced.
 			co::VT::UNKNOWN if unsafe { v.data.ptr }.is_null() => Self::Nothing,
 			co::VT::UNKNOWN => {
 				let obj = ManuallyDrop::new(unsafe { IUnknown::from_ptr(v.data.ptr as _) }); // won't release the stored pointer
@@ -455,6 +457,7 @@ mod gridcraft_variant_tests {
         assert!(matches!(copy, Variant::Nothing));
         let raw = value.to_raw().unwrap();
         assert_eq!(raw.vt, co::VT::DISPATCH);
+        // SAFETY: to_raw initialized a DISPATCH variant; this only reads its pointer arm.
         assert!(unsafe { raw.data.ptr }.is_null());
         assert!(matches!(Variant::from_raw(&raw).unwrap(), Variant::Nothing));
     }

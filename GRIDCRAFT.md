@@ -18,7 +18,9 @@ GridCraft and craft-vba community repositories. They do not add new behaviour:
 - `GetACP`, `GetUserDefaultLCID` and `LocaleAnsiCodePage` preserve the existing
   regional conversion code. These were absent from the older 180-line patch.
 
-All SDK source files match the former vendor copies after CRLF/LF normalization.
+The source-preservation commit `51152ceae9e97fc87c116911356c0c71a4dc86f3`
+matches the former vendor source after CRLF/LF normalization. The review follow-up
+adds only SAFETY explanations to the existing native blocks and guards.
 Upstream line endings are retained in this fork. The upstream Git manifest is
 equivalent to the archive's `Cargo.toml.orig`; the published archive's normalized
 `Cargo.toml` and packaging metadata are not additional application code changes.

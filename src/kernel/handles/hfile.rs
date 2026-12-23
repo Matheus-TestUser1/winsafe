@@ -15,6 +15,8 @@ pub fn LockFileRegion(file: &std::fs::File, offset: u64, length: u64) -> SysResu
     if length == 0 || offset.checked_add(length).is_none() {
         return Err(co::ERROR::INVALID_PARAMETER);
     }
+    // SAFETY: File keeps this borrowed handle alive; the checked range is nonempty
+    // and ownership is never transferred to the synchronous Windows call.
     BoolRet(unsafe { ffi::LockFile(file.as_raw_handle() as _, LODWORD(offset), HIDWORD(offset), LODWORD(length), HIDWORD(length)) }).to_sysresult()
 }
 
@@ -24,6 +26,8 @@ pub fn UnlockFileRegion(file: &std::fs::File, offset: u64, length: u64) -> SysRe
     if length == 0 || offset.checked_add(length).is_none() {
         return Err(co::ERROR::INVALID_PARAMETER);
     }
+    // SAFETY: File keeps this borrowed handle alive and the checked range fits u64;
+    // Windows validates that this process owns the range being released.
     BoolRet(unsafe { ffi::UnlockFile(file.as_raw_handle() as _, LODWORD(offset), HIDWORD(offset), LODWORD(length), HIDWORD(length)) }).to_sysresult()
 }
 

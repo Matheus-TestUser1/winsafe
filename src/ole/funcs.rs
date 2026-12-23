@@ -355,6 +355,8 @@ pub fn StringFromCLSID(clsid: &co::CLSID) -> HrResult<String> {
 #[must_use]
 pub fn GetClassFile(path: &str) -> HrResult<co::CLSID> {
     let mut clsid = co::CLSID::default();
+    // SAFETY: the temporary UTF-16 path lives through this synchronous call;
+    // clsid is a valid exclusive output pointer and the HRESULT is checked.
     HrRet(unsafe { ffi::GetClassFile(WString::from_str(path).as_ptr(), pvoid(&mut clsid)) })
         .to_hrresult().map(|_| clsid)
 }
