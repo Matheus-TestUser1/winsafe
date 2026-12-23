@@ -23,3 +23,7 @@ extern_sys! { "oleaut32";
 extern_sys! { "propsys";
 	PSGetNameFromPropertyKey(PCVOID, *mut PSTR) -> HRES
 }
+
+extern_sys! { "oleaut32";
+ GetActiveObject(PCVOID, PVOID, *mut COMPTR) -> HRES
+}

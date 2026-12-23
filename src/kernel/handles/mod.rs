@@ -18,7 +18,7 @@ mod hupdatesrc;
 pub mod decl {
 	pub use super::hactctx::HACTCTX;
 	pub use super::hevent::HEVENT;
-	pub use super::hfile::HFILE;
+	pub use super::hfile::{HFILE, LockFileRegion, UnlockFileRegion};
 	pub use super::hfilemap::HFILEMAP;
 	pub use super::hfilemapview::HFILEMAPVIEW;
 	pub use super::hfindfile::HFINDFILE;

@@ -26,3 +26,7 @@ extern_sys! { "ole32";
 	RevokeDragDrop(HANDLE) -> HRES
 	StringFromCLSID(PCVOID, *mut PSTR) -> HRES
 }
+
+extern_sys! { "ole32";
+ GetClassFile(PCSTR, PVOID) -> HRES
+}

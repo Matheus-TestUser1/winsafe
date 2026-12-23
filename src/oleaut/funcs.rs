@@ -113,3 +113,12 @@ pub fn VariantTimeToSystemTime(var_time: f64) -> SysResult<SYSTEMTIME> {
 		.to_invalidparm()
 		.map(|_| st)
 }
+
+/// Retrieves an existing Automation object from the ROT; never creates one.
+/// https://learn.microsoft.com/en-us/windows/win32/api/oleauto/nf-oleauto-getactiveobject
+#[must_use]
+pub fn GetActiveObject(clsid: &co::CLSID) -> HrResult<IUnknown> {
+    let mut object = unsafe { IUnknown::null() };
+    HrRet(unsafe { ffi::GetActiveObject(pcvoid(clsid), std::ptr::null_mut(), object.as_mut()) })
+        .to_hrresult().map(|_| object)
+}

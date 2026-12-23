@@ -7,6 +7,26 @@ use crate::kernel::{ffi, privs::*};
 use crate::macros::*;
 use crate::prelude::*;
 
+/// Nonblocking exclusive byte-range lock on a live standard-library file handle.
+/// The caller releases exactly this range with `UnlockFileRegion` or closes the file.
+/// No raw handle escapes and this function never takes ownership of the borrowed file.
+pub fn LockFileRegion(file: &std::fs::File, offset: u64, length: u64) -> SysResult<()> {
+    use std::os::windows::io::AsRawHandle;
+    if length == 0 || offset.checked_add(length).is_none() {
+        return Err(co::ERROR::INVALID_PARAMETER);
+    }
+    BoolRet(unsafe { ffi::LockFile(file.as_raw_handle() as _, LODWORD(offset), HIDWORD(offset), LODWORD(length), HIDWORD(length)) }).to_sysresult()
+}
+
+/// Release a byte range previously locked on this same standard-library file handle.
+pub fn UnlockFileRegion(file: &std::fs::File, offset: u64, length: u64) -> SysResult<()> {
+    use std::os::windows::io::AsRawHandle;
+    if length == 0 || offset.checked_add(length).is_none() {
+        return Err(co::ERROR::INVALID_PARAMETER);
+    }
+    BoolRet(unsafe { ffi::UnlockFile(file.as_raw_handle() as _, LODWORD(offset), HIDWORD(offset), LODWORD(length), HIDWORD(length)) }).to_sysresult()
+}
+
 handle! { HFILE;
 	/// Handle to a
 	/// [file](https://learn.microsoft.com/en-us/windows/win32/winprog/windows-data-types#hfile).

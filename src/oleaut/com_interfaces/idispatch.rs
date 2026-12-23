@@ -248,4 +248,20 @@ pub trait oleaut_IDispatch: ole_IUnknown {
 			self.Invoke(member_ids[0], LCID::USER_DEFAULT, co::DISPATCH::PROPERTYPUT, &mut dp)?;
 		Variant::from_raw(&vari).map_err(|err| err.into())
 	}
+    /// Property assignment with source-order indexes and an explicit PUT/PUTREF kind.
+    /// VARIANTs own their references and live through Invoke, including on error.
+    fn invoke_put_indexed(&self, property_name: &str, indexes: &[&Variant], value: &Variant, by_ref: bool) -> AnyResult<Variant> {
+        let ids = self.GetIDsOfNames(&[property_name], LCID::USER_DEFAULT)?;
+        let id = ids.first().copied().ok_or(co::HRESULT::DISP_E_UNKNOWNNAME)?;
+        let mut vars = Vec::with_capacity(indexes.len() + 1);
+        vars.push(value.to_raw()?);
+        for arg in indexes.iter().rev() { vars.push(arg.to_raw()?); }
+        let mut named = [co::DISPID::PROPERTYPUT];
+        let mut params = DISPPARAMS::default();
+        params.set_rvarg(Some(&mut vars));
+        params.set_rgdispidNamedArgs(Some(&mut named));
+        let flags = if by_ref { co::DISPATCH::PROPERTYPUTREF } else { co::DISPATCH::PROPERTYPUT };
+        let result = self.Invoke(id, LCID::USER_DEFAULT, flags, &mut params)?;
+        Variant::from_raw(&result).map_err(|e| e.into())
+    }
 }

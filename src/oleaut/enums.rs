@@ -195,6 +195,8 @@ impl PropVariant {
 /// enumeration.
 #[derive(Clone)]
 pub enum Variant {
+    /// A null Automation interface (VBA Nothing), with no AddRef/Release target.
+    Nothing,
 	/// Nothing.
 	Empty,
 	/// 2 byte signed int (`i16`).
@@ -270,12 +272,14 @@ impl Variant {
 				let bstr = ManuallyDrop::new(unsafe { BSTR::from_ptr(v.data.ptr as _) }); // won't release the stored pointer
 				Self::Bstr(bstr.to_string())
 			},
+			co::VT::DISPATCH if unsafe { v.data.ptr }.is_null() => Self::Nothing,
 			co::VT::DISPATCH => {
 				let obj = ManuallyDrop::new(unsafe { IDispatch::from_ptr(v.data.ptr as _) }); // won't release the stored pointer
 				let cloned = IDispatch::clone(&obj); // call AddRef
 				Self::Dispatch(cloned)
 			},
 			co::VT::BOOL => Self::Bool(unsafe { v.data.iVal != 0 }),
+			co::VT::UNKNOWN if unsafe { v.data.ptr }.is_null() => Self::Nothing,
 			co::VT::UNKNOWN => {
 				let obj = ManuallyDrop::new(unsafe { IUnknown::from_ptr(v.data.ptr as _) }); // won't release the stored pointer
 				let cloned = IUnknown::clone(&obj); // call AddRef
@@ -296,6 +300,7 @@ impl Variant {
 	pub(crate) fn to_raw(&self) -> HrResult<VARIANT> {
 		let mut v = VARIANT::default();
 		match self {
+            Self::Nothing => { v.vt = co::VT::DISPATCH; },
 			Self::Empty => {},
 			Self::I2(n) => {
 				v.vt = co::VT::I2;
@@ -432,4 +437,25 @@ impl Variant {
 			_ => panic!("Variant does not contain Dispatch."),
 		}
 	}
+}
+
+impl Variant {
+    /// A null IDispatch reference (VBA Nothing), distinct from Empty and Null.
+    #[must_use]
+    pub fn nothing() -> Self { Self::Nothing }
+}
+
+#[cfg(test)]
+mod gridcraft_variant_tests {
+    use super::*;
+    #[test]
+    fn null_dispatch_roundtrip_does_not_addref_a_null_pointer() {
+        let value = Variant::nothing();
+        let copy = value.clone();
+        assert!(matches!(copy, Variant::Nothing));
+        let raw = value.to_raw().unwrap();
+        assert_eq!(raw.vt, co::VT::DISPATCH);
+        assert!(unsafe { raw.data.ptr }.is_null());
+        assert!(matches!(Variant::from_raw(&raw).unwrap(), Variant::Nothing));
+    }
 }

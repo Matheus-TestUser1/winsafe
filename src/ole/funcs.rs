@@ -349,3 +349,12 @@ pub fn StringFromCLSID(clsid: &co::CLSID) -> HrResult<String> {
 		.to_hrresult()
 		.map(|_| htaskmem_ptr_to_str(pstr))
 }
+
+/// Obtains a file's COM class before binding/activating it.
+/// https://learn.microsoft.com/en-us/windows/win32/api/objbase/nf-objbase-getclassfile
+#[must_use]
+pub fn GetClassFile(path: &str) -> HrResult<co::CLSID> {
+    let mut clsid = co::CLSID::default();
+    HrRet(unsafe { ffi::GetClassFile(WString::from_str(path).as_ptr(), pvoid(&mut clsid)) })
+        .to_hrresult().map(|_| clsid)
+}
