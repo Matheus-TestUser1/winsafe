@@ -5,6 +5,29 @@ use crate::decl::*;
 use crate::guard::*;
 use crate::kernel::{ffi, privs::*};
 
+/// Returns the ANSI code page of the active Windows environment.
+pub fn GetACP() -> u32 {
+	// SAFETY: no pointer parameters or preconditions.
+	unsafe { ffi::GetACP() }
+}
+
+/// Returns the current user default locale identifier.
+pub fn GetUserDefaultLCID() -> u32 {
+	// SAFETY: no pointer parameters or preconditions.
+	unsafe { ffi::GetUserDefaultLCID() }
+}
+
+/// Retrieves LOCALE_IDEFAULTANSICODEPAGE as a DWORD.
+pub fn LocaleAnsiCodePage(lcid: u32) -> SysResult<u32> {
+	let mut page = 0u32;
+	// SAFETY: LOCALE_RETURN_NUMBER writes one aligned DWORD. The size is
+	// expressed in UTF-16 units, and Windows retains no pointer.
+	let count = unsafe {
+		ffi::GetLocaleInfoW(lcid, 0x2000_1004, (&mut page as *mut u32).cast(), 2)
+	};
+	if count == 2 { Ok(page) } else { Err(GetLastError()) }
+}
+
 /// [`AttachConsole`](https://learn.microsoft.com/en-us/windows/console/attachconsole)
 /// function.
 pub fn AttachConsole(process: PidParent) -> SysResult<()> {

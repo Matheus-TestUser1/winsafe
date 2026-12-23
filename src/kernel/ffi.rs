@@ -2,6 +2,9 @@ use crate::kernel::ffi_types::*;
 use crate::macros::*;
 
 extern_sys! { "kernel32";
+	GetACP() -> u32
+	GetUserDefaultLCID() -> u32
+	GetLocaleInfoW(u32, u32, PSTR, i32) -> i32
 	ActivateActCtx(HANDLE, *mut usize) -> BOOL
 	AddRefActCtx(HANDLE)
 	AttachConsole(u32) -> BOOL
